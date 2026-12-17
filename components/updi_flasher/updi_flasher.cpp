@@ -6,7 +6,13 @@
 #include "driver/gpio.h"
 #include "driver/uart.h"
 #include "esp_rom_gpio.h"
+#if __has_include("hal/uart_periph.h")  // ESP-IDF >= 6.0 (ESPHome 2026.12): soc/uart_periph.h moved to hal/
+#include "hal/uart_periph.h"
+#else
 #include "soc/uart_periph.h"
+#define SOC_UART_PERIPH_SIGNAL_TX SOC_UART_TX_PIN_IDX
+#define SOC_UART_PERIPH_SIGNAL_RX SOC_UART_RX_PIN_IDX
+#endif
 
 namespace esphome {
 namespace updi_flasher {
@@ -87,8 +93,8 @@ void UpdiFlasher::setup() {
   }
 
   // Route UART TX and RX to the same pin through the GPIO matrix.
-  esp_rom_gpio_connect_out_signal(pin, UART_PERIPH_SIGNAL(port, SOC_UART_TX_PIN_IDX), false, false);
-  esp_rom_gpio_connect_in_signal(pin, UART_PERIPH_SIGNAL(port, SOC_UART_RX_PIN_IDX), false);
+  esp_rom_gpio_connect_out_signal(pin, UART_PERIPH_SIGNAL(port, SOC_UART_PERIPH_SIGNAL_TX), false, false);
+  esp_rom_gpio_connect_in_signal(pin, UART_PERIPH_SIGNAL(port, SOC_UART_PERIPH_SIGNAL_RX), false);
 
   this->base_->add_handler(new UpdiWebHandler(this));
 }
