@@ -48,6 +48,11 @@ LOGGER_UART = {"UART0": 0, "UART0_SWAP": 0, "UART1": 1, "UART2": 2}
 
 def _final_validate(config):
     full = fv.full_config.get()
+    if "web_server" not in full:
+        raise cv.Invalid(
+            "updi_flasher serves its upload page (http://<device>/updi) through ESPHome's "
+            "web server. Add 'web_server:' to your config."
+        )
     variant = get_esp32_variant()
     count = UART_COUNT.get(variant, 2)
     n = config[CONF_UART_NUM]

@@ -7,10 +7,20 @@
 namespace esphome {
 namespace updi_flasher {
 
-// ATtiny1616 (tinyAVR 1-series): 16 KB flash mapped at 0x8000, 64-byte pages.
-static const size_t FLASH_SIZE = 16384;
-static const size_t PAGE_SIZE = 64;
+// tinyAVR 0/1/2-series: flash mapped at 0x8000, signature row at 0x1100.
+// The connected chip is identified by its signature; see CHIPS in updi_flasher.cpp.
+static const size_t MAX_FLASH_SIZE = 32768;  // largest tinyAVR (ATtiny32xx)
+static const size_t MAX_PAGE_SIZE = 128;
 static const uint16_t FLASH_BASE = 0x8000;
+static const uint16_t SIGROW_BASE = 0x1100;
+
+struct ChipInfo {
+  uint16_t signature;  // signature bytes 1..2 (byte 0 is always 0x1E, Atmel/Microchip)
+  const char *name;
+  uint8_t series;      // tinyAVR 0, 1 or 2
+  uint16_t flash_size;
+  uint8_t page_size;
+};
 
 class UpdiFlasher : public Component {
  public:
@@ -30,6 +40,9 @@ class UpdiFlasher : public Component {
   void end_upload();
   const std::string &status() const { return status_; }
   bool busy() const { return busy_ || pending_; }
+  void clear_result() {
+    if (!this->busy()) this->status_ = "Idle";
+  }
 
  protected:
   // --- Intel HEX ---
@@ -51,6 +64,8 @@ class UpdiFlasher : public Component {
   bool wait_sys_(uint8_t mask, bool set, uint32_t timeout_ms);
   bool nvm_cmd_(uint8_t cmd);
   bool wait_nvm_();
+  bool read_signature_(uint8_t sig[3]);
+  bool identify_(bool before_erase);
   bool write_page_(size_t off);
   bool verify_page_(size_t off);
   bool flash_();
@@ -63,6 +78,7 @@ class UpdiFlasher : public Component {
   int pin_{-1}, uart_num_{1};
   volatile bool busy_{false}, pending_{false};
   bool upload_ok_{false};
+  const ChipInfo *chip_{nullptr};  // chip being flashed, set by identify_()
 };
 
 }  // namespace updi_flasher
